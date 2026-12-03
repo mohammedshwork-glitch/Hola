@@ -55,6 +55,8 @@ button:disabled{opacity:.45}
 .flash{animation:fl 1s steps(2) infinite}@keyframes fl{50%{background:#fff;color:var(--b)}}}
 /* شاشة جاهز */
 #readyView{position:fixed;inset:0;background:var(--b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:9}
+#readyView{animation:flash 1s steps(1) infinite}
+@keyframes flash{50%{background:#e8f4f9;color:#1d3542}}
 #readyView .n{font-family:Kufyan,sans-serif;font-size:clamp(90px,34vw,160px);line-height:1}
 #readyView h2{font-size:clamp(30px,9vw,48px);margin:10px 0}
 #readyView button{background:#fff;color:var(--b);margin-top:22px;min-width:220px}
@@ -145,7 +147,7 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
       </div>
       <div id="staffMsg"></div>
     </form>
-    <h3><span>⏳ قيد التحضير</span><span class="mut" id="cPrep">0</span></h3>
+    <h3><span>⏳ بانتظار طلبهم</span><span class="mut" id="cPrep">0</span></h3>
     <ul class="list" id="prepList"></ul>
     <h3><span>✅ جاهز – بانتظار الاستلام</span><span class="mut" id="cReady">0</span></h3>
     <ul class="list rd" id="readyList"></ul>
@@ -212,15 +214,16 @@ const baseUrl = location.href.split("#")[0].split("?")[0];
 function beepWav(notes) {
   const sr = 22050; notes = notes || [[880, .18], [0, .08], [1175, .18], [0, .08], [1568, .35]];
   const len = notes.reduce((s, n) => s + n[1], 0) * sr | 0, data = new Int16Array(len); let i = 0;
-  for (const [f, d] of notes) { const n = d * sr | 0; for (let k = 0; k < n; k++, i++) { const env = Math.min(1, k / 300, (n - k) / 600); data[i] = f > 1 ? Math.sin(2 * Math.PI * f * k / sr) * 26000 * env : (f === 1 ? ((k % 2) ? 2 : -2) : 0); } }
+  for (const [f, d] of notes) { const n = d * sr | 0; for (let k = 0; k < n; k++, i++) { const env = Math.min(1, k / 300, (n - k) / 600); data[i] = f > 1 ? Math.max(-1, Math.min(1, 2.4 * Math.sin(2 * Math.PI * f * k / sr))) * 32000 * env : (f === 1 ? ((k % 2) ? 2 : -2) : 0); } }
   const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, j) => v.setUint8(o + j, c.charCodeAt(0)));
   w(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, len * 2, true);
   new Int16Array(buf, 44).set(data); return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
-const audio = new Audio(beepWav()); audio.preload = "auto";
+const LOUD = []; for (let r = 0; r < 4; r++) LOUD.push([2093, .14], [0, .04], [2637, .14], [0, .04]); LOUD.push([3136, .45], [0, .25]);
+const audio = new Audio(beepWav(LOUD)); audio.preload = "auto";
 // صوت خلفية شبه صامت يخلي سفاري شغال لو طلع الزبون من الصفحة أو قفل الشاشة
-const SILENT = beepWav([[1, 4]]), ALARM = beepWav([[880, .18], [0, .08], [1175, .18], [0, .08], [1568, .35], [0, 1.2]]);
+const SILENT = beepWav([[1, 4]]), ALARM = beepWav(LOUD.concat([[0, .5]]));
 const bg = new Audio(SILENT); bg.loop = true; bg.preload = "auto";
 let bgOn = false;
 function media(title) { try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "HOLA Specialty Coffee", album: "تابع طلبك" }); } catch (e) {} }
@@ -234,7 +237,7 @@ async function arm() {
 }
 async function keepAwake() { try { if ("wakeLock" in navigator && document.visibilityState === "visible") wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && armed) keepAwake(); });
-function ding() { try { audio.currentTime = 0; audio.play(); } catch (e) {} try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 700]); } catch (e) {} }
+function ding() { try { audio.currentTime = 0; audio.play(); } catch (e) {} try { navigator.vibrate && navigator.vibrate([600, 150, 600, 150, 600, 150, 1000]); } catch (e) {} }
 
 // ===== التوجيه =====
 const view = location.hash === "#staff" ? "staff" : location.hash === "#screen" ? "screen" : "customer";
@@ -261,8 +264,10 @@ function customer(db) {
     show("trackForm", false); show("waitBox", true);
     $("myNum").textContent = my.num;
     unsub && unsub();
-    unsub = onSnapshot(doc(db, COL, my.day + "_" + my.num), s => {
+    let made = false; const ref = doc(db, COL, my.day + "_" + my.num);
+    unsub = onSnapshot(ref, s => {
       const d = s.exists() ? s.data() : null;
+      if (!d && !made) { made = true; setDoc(ref, { day: my.day, num: my.num, status: "prep", at: Timestamp.now(), self: true }).catch(() => {}); }
       if (d && d.status === "ready") ready();
       else if (d && d.status === "done") { stopReady(); bgStop(); $("waitBox").querySelector(".state").textContent = "تم استلام طلبك، بالعافية ☕"; }
       else { stopReady(); $("waitBox").querySelector(".state").textContent = "طلبك قيد التحضير"; }
@@ -271,7 +276,7 @@ function customer(db) {
   function ready() {
     $("readyNum").textContent = my.num; show("readyView", true);
     if (bgOn) bgAlarm(my.num);
-    else if (!loop) { ding(); loop = setInterval(ding, 4000); }
+    else if (!loop) { ding(); loop = setInterval(ding, 2200); }
     document.title = "✅ طلبك جاهز – HOLA";
   }
   function stopReady() { show("readyView", false); clearInterval(loop); loop = null; document.title = "HOLA – طلبك"; if (bgOn && my) { try { bg.src = SILENT; bg.play(); } catch (e) {} media("طلبك رقم " + my.num + " قيد التحضير ⏳"); } }
@@ -337,6 +342,7 @@ function staff(db) {
   function item(o, label, cls, next) {
     const li = document.createElement("li");
     const n = document.createElement("div"); n.className = "n"; n.textContent = o.num;
+    if (o.self && o.status === "prep") { const t = document.createElement("small"); t.textContent = "👤 الزبون ينتظر"; t.style.cssText = "display:block;font-family:inherit;font-size:13px;line-height:1.4;color:#699BB2"; n.append(t); }
     const b = document.createElement("button"); b.type = "button"; b.className = "sm " + cls; b.textContent = label;
     b.onclick = () => { b.disabled = true; setStatus(o.num, next); };
     if (next === "ready") { const q = document.createElement("button"); q.type = "button"; q.className = "sm ghost"; q.textContent = "باركود"; q.onclick = () => showQr(o.num); li.append(n, q, b); return li; }
