@@ -238,7 +238,7 @@ const show = (id, on) => $(id).classList.toggle("hide", !on);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const say = (box, text, good) => { const d = document.createElement("div"); d.className = "msg" + (good ? " good" : ""); d.textContent = text; $(box).replaceChildren(d); setTimeout(() => d.remove(), 3500); };
 const digits = s => s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g, "");
-const today = () => { const d = new Date(new Date().getTime() - 4 * 3600000); /* اليوم يبدأ 4 الفجر عشان طلبات بعد 12 الليل */ return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+const today = () => { const d = new Date(Date.now() + (3 - 4) * 3600000); /* بتوقيت السعودية، واليوم يبدأ 4 الفجر */ return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`; };
 const baseUrl = location.href.split("#")[0].split("?")[0];
 
 // ===== صوت التنبيه (يتولد بدون ملفات) =====
@@ -350,7 +350,6 @@ function customer(db) {
     let made = false; const ref = doc(db, COL, my.day + "_" + my.num);
     unsub = onSnapshot(ref, s => {
       const d = s.exists() ? s.data() : null;
-      if (d && !made && d.status !== "done") { made = true; updateDoc(ref, { watch: true }).catch(() => {}); }
       if (!d) { stopReady(); $("waitBox").querySelector(".state").textContent = "بانتظار تسجيل طلبك عند الكاشير…"; return; }
       if (d && d.status === "ready") ready();
       else if (d && d.status === "done") { stopReady(); ringing = false; bgStop(); $("waitBox").querySelector(".state").textContent = "تم استلام طلبك، بالعافية ☕"; }
@@ -383,7 +382,7 @@ function customer(db) {
       my = { day: today(), num }; bgStart(num); start();
     }).catch(() => say("trackMsg", "تعذر الاتصال، جرّب مرة ثانية."));
   });
-  $("armBtn").addEventListener("click", async () => { unlockAudio(); chime(); askNotify(); await keepAwake(); armed = true; if (my) media("طلبك رقم " + my.num + " قيد التحضير ⏳"); show("armBtn", false); show("armedTxt", true); });
+  $("armBtn").addEventListener("click", async () => { unlockAudio(); chime(); askNotify(); if (my) updateDoc(doc(db, COL, my.day + "_" + my.num), { watch: true }).catch(() => {}); await keepAwake(); armed = true; if (my) media("طلبك رقم " + my.num + " قيد التحضير ⏳"); show("armBtn", false); show("armedTxt", true); });
   $("changeBtn").addEventListener("click", () => { unsub && unsub(); bgStop(); my = null; store.del("hola_my"); stopReady(); $("oNum").value = ""; start(); });
   $("gotBtn").addEventListener("click", () => { muted = true; ringStop(); clearInterval(loop); loop = null; show("gotBtn", false); });
   $("soundBtn").addEventListener("click", () => { show("soundBtn", false); muted = false; unlockAudio(); ringStart(); });
@@ -428,7 +427,7 @@ function staff(db) {
     if (!num || num === "NaN") return say("staffMsg", "اكتب رقم الطلب.");
     const id = day + "_" + num, ex = orders.find(o => o.id === id), now = Timestamp.now();
     try {
-      await setDoc(doc(db, COL, id), { day, num, status, at: (status === "prep" && ex?.status === "done") ? now : (ex?.at || now), ...(status === "ready" ? { readyAt: now } : {}) }, { merge: true });
+      await setDoc(doc(db, COL, id), { day, num, status, at: (status === "prep" && (!ex || ex.status !== "prep")) ? now : (ex?.at || now), ...(status === "prep" && (!ex || ex.status !== "prep") ? { watch: false } : {}), ...(status === "ready" ? { readyAt: now } : {}) }, { merge: true });
       if (status !== "done") say("staffMsg", status === "ready" ? `طلب ${num} جاهز 🔔 وصل التنبيه للزبون` : `انضاف طلب ${num} ✓`, true);
     } catch (e) { say("staffMsg", "ما انحفظ، جرّب مرة ثانية."); }
   }
@@ -511,6 +510,6 @@ function screen(db) {
   keepAwake();
 }
 </script>
-<div style="text-align:center;font-size:11px;color:#9aa;margin:18px 0 8px">نسخة 12</div>
+<div style="text-align:center;font-size:11px;color:#9aa;margin:18px 0 8px">نسخة 13</div>
 </body>
 </html>
