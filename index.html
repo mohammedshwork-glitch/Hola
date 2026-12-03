@@ -264,8 +264,9 @@ function chimeBuffer() {
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   try {
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); chimeBuf = chimeBuffer(); }
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     ctx.resume();
+    if (!chimeBuf) chimeBuf = chimeBuffer();
     if (!keep) { keep = ctx.createOscillator(); const g = ctx.createGain(); g.gain.value = 0.0001; keep.frequency.value = 40; keep.connect(g); g.connect(ctx.destination); keep.start(); }
   } catch (e) {}
 }
@@ -437,5 +438,6 @@ function screen(db) {
   keepAwake();
 }
 </script>
+<div style="text-align:center;font-size:11px;color:#9aa;margin:18px 0 8px">نسخة 10</div>
 </body>
 </html>
