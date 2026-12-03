@@ -122,6 +122,7 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
   <div class="n" id="readyNum"></div>
   <h2>جاهز ✅</h2>
   <div>تفضل استلمه من الكاونتر، بالعافية ☕</div>
+  <button type="button" id="soundBtn" class="hide" style="font-size:22px;padding:18px 26px">🔊 اضغط لتشغيل الصوت</button>
   <button type="button" id="gotBtn">🔕 كتم الصوت</button>
 </div>
 
@@ -250,28 +251,14 @@ function media(title) { try { if ("mediaSession" in navigator) navigator.mediaSe
 async function bgStart(num) { try { bg.src = SILENT; bg.volume = 1; await bg.play(); bgOn = true; media("طلبك رقم " + num + " قيد التحضير ⏳"); } catch (e) { bgOn = false; } }
 function bgAlarm(num) { if (!bgOn) return; try { bg.src = ALARM; bg.loop = true; bg.play(); media("✅ طلبك رقم " + num + " جاهز – تفضل استلمه"); } catch (e) {} }
 function bgStop() { try { bg.pause(); } catch (e) {} bgOn = false; try { navigator.mediaSession && (navigator.mediaSession.metadata = null); } catch (e) {} }
-// ===== محرك الصوت (Web Audio: أضمن في الآيفون) =====
-let ctx = null, chimeBuf = null, ringT = null, muted = false;
-function chimeBuffer() {
-  const sr = ctx.sampleRate, seq = [[0, 1047], [.13, 1319], [.26, 1568], [.39, 2093], [.75, 1568], [.88, 2093], [1.01, 2637]], len = 1.9 * sr | 0;
-  const b = ctx.createBuffer(1, len, sr), f32 = b.getChannelData(0);
-  for (const [t0, f] of seq) { const st = t0 * sr | 0; for (let k = 0; st + k < len; k++) { const t = k / sr, e = Math.exp(-t * 3.2) * Math.min(1, k / 60); if (e < 1e-3) break;
-    f32[st + k] += e * (Math.sin(2 * Math.PI * f * t) + .45 * Math.sin(2 * Math.PI * f * 2 * t) + .2 * Math.sin(2 * Math.PI * f * 3.01 * t)); } }
-  let mx = 0; for (const v of f32) mx = Math.max(mx, Math.abs(v)); for (let i = 0; i < len; i++) f32[i] = Math.tanh(2.2 * f32[i] / mx) / Math.tanh(2.2) * .98;
-  return b;
-}
-function unlockAudio() {
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-  try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); chimeBuf = chimeBuffer(); }
-    ctx.resume(); const o = ctx.createBufferSource(); o.buffer = ctx.createBuffer(1, 1, 22050); o.connect(ctx.destination); o.start(0); } catch (e) {}
-}
-function chime() {
-  try { if (!ctx || muted) return; if (ctx.state !== "running") ctx.resume();
-    const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1; src.buffer = chimeBuf; src.connect(g); g.connect(ctx.destination); src.start(0); } catch (e) {}
-  try { navigator.vibrate && navigator.vibrate([600, 150, 600, 150, 1000]); } catch (e) {}
-}
-function ringStart() { if (ringT) return; chime(); ringT = setInterval(chime, 2300); }
-function ringStop() { clearInterval(ringT); ringT = null; }
+// ===== محرك الصوت: عنصر صوت واحد (يشتغل حتى والجوال على الصامت) =====
+const ONCE = chimeWav(0);
+let ringing = false, muted = false;
+function sndPlay(src, loop) { try { if (bg.getAttribute("src") !== src) bg.src = src; bg.loop = loop; bg.currentTime = 0; const p = bg.play(); if (p && p.catch) p.catch(() => show("soundBtn", true)); } catch (e) { show("soundBtn", true); } }
+function unlockAudio() { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
+function chime() { sndPlay(ONCE, false); bg.onended = () => { if (!ringing) sndPlay(SILENT, true); }; bgOn = true; }
+function ringStart() { ringing = true; if (muted) return; bg.onended = null; sndPlay(ALARM, true); try { navigator.vibrate && navigator.vibrate([600, 150, 600, 150, 1000, 300, 600, 150, 600]); } catch (e) {} }
+function ringStop() { ringing = false; if (bgOn) { bg.onended = null; sndPlay(SILENT, true); } }
 let armed = false, wake = null;
 async function arm() {
   try { audio.volume = 0.01; await audio.play(); audio.pause(); audio.currentTime = 0; audio.volume = 1; armed = true; } catch (e) {}
@@ -279,7 +266,7 @@ async function arm() {
 }
 async function keepAwake() { try { if ("wakeLock" in navigator && document.visibilityState === "visible") wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && armed) keepAwake(); });
-function ding() { if (ctx) return chime(); try { audio.currentTime = 0; audio.play(); } catch (e) {} try { navigator.vibrate && navigator.vibrate([600, 150, 600, 150, 600, 150, 1000]); } catch (e) {} }
+function ding() { try { audio.currentTime = 0; audio.play(); } catch (e) {} try { navigator.vibrate && navigator.vibrate([600, 150, 600, 150, 600, 150, 1000]); } catch (e) {} }
 
 // ===== التوجيه =====
 const view = location.hash === "#staff" ? "staff" : location.hash === "#screen" ? "screen" : "customer";
@@ -312,27 +299,21 @@ function customer(db) {
       if (d && !made && d.status !== "done") { made = true; updateDoc(ref, { watch: true }).catch(() => {}); }
       if (!d) { stopReady(); $("waitBox").querySelector(".state").textContent = "بانتظار تسجيل طلبك عند الكاشير…"; return; }
       if (d && d.status === "ready") ready();
-      else if (d && d.status === "done") { stopReady(); bgStop(); ringStop(); $("waitBox").querySelector(".state").textContent = "تم استلام طلبك، بالعافية ☕"; }
+      else if (d && d.status === "done") { stopReady(); ringing = false; bgStop(); $("waitBox").querySelector(".state").textContent = "تم استلام طلبك، بالعافية ☕"; }
       else { stopReady(); $("waitBox").querySelector(".state").textContent = "جاري تجهيز طلبك ☕"; }
     });
   }
-  let isReady = false, bgAlarmed = false;
+  let isReady = false;
   function ready() {
     $("readyNum").textContent = my.num; show("readyView", true);
     if (isReady) return; isReady = true;
     notify(my.num); titleBlink(true); media("✅ طلبك رقم " + my.num + " جاهز – تفضل استلمه");
-    if (ctx) ringStart(); else if (!loop) { ding(); loop = setInterval(ding, 2300); }
-    if (document.hidden && bgOn) { bgAlarmed = true; bgAlarm(my.num); }
+    if (bgOn) ringStart(); else { show("soundBtn", true); if (!loop) { ding(); loop = setInterval(ding, 2300); } }
   }
-  document.addEventListener("visibilitychange", () => {
-    if (!isReady) return;
-    if (document.hidden) { if (bgOn && !bgAlarmed) { bgAlarmed = true; bgAlarm(my.num); } }
-    else if (ctx) { try { ctx.resume(); } catch (e) {} ringStart(); }
-  });
   function stopReady() {
-    show("readyView", false); clearInterval(loop); loop = null; ringStop(); titleBlink(false); document.title = "HOLA – طلبك";
-    if (isReady && bgOn && my) { try { bg.src = SILENT; bg.play(); } catch (e) {} media("طلبك رقم " + my.num + " قيد التحضير ⏳"); }
-    isReady = false; bgAlarmed = false;
+    show("readyView", false); show("soundBtn", false); clearInterval(loop); loop = null; titleBlink(false); document.title = "HOLA – طلبك";
+    if (isReady) { ringStop(); if (my) media("طلبك رقم " + my.num + " قيد التحضير ⏳"); }
+    isReady = false;
   }
 
   $("trackForm").addEventListener("submit", e => {
@@ -348,9 +329,10 @@ function customer(db) {
       my = { day: today(), num }; bgStart(num); start();
     }).catch(() => say("trackMsg", "تعذر الاتصال، جرّب مرة ثانية."));
   });
-  $("armBtn").addEventListener("click", async () => { unlockAudio(); chime(); askNotify(); await keepAwake(); armed = true; if (my) await bgStart(my.num); show("armBtn", false); show("armedTxt", true); });
+  $("armBtn").addEventListener("click", async () => { unlockAudio(); chime(); askNotify(); await keepAwake(); armed = true; if (my) media("طلبك رقم " + my.num + " قيد التحضير ⏳"); show("armBtn", false); show("armedTxt", true); });
   $("changeBtn").addEventListener("click", () => { unsub && unsub(); bgStop(); my = null; store.del("hola_my"); stopReady(); $("oNum").value = ""; start(); });
-  $("gotBtn").addEventListener("click", () => { muted = true; ringStop(); clearInterval(loop); loop = null; try { bg.src = SILENT; bg.play(); } catch (e) {} show("gotBtn", false); });
+  $("gotBtn").addEventListener("click", () => { muted = true; ringStop(); clearInterval(loop); loop = null; show("gotBtn", false); });
+  $("soundBtn").addEventListener("click", () => { show("soundBtn", false); muted = false; bgOn = true; ringStart(); });
   start();
 }
 
