@@ -61,11 +61,12 @@ button:disabled{opacity:.45}
 #readyView h2{font-size:clamp(30px,9vw,48px);margin:10px 0}
 #readyView button{background:#fff;color:var(--b);margin-top:22px;min-width:220px}
 /* الموظف */
-.list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
-.list li{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center}
-.list .n{font-family:Kufyan,sans-serif;font-size:34px;line-height:1.2;color:var(--b)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.list li{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.list .tx{flex:1;font-size:17px;line-height:1.35}.list .tx small{display:block;font-size:13px;color:#699BB2}
+.list .n{font-family:Kufyan,sans-serif;font-size:30px;line-height:1.2;color:var(--b);min-width:52px;text-align:center}
 .list.rd li{border-color:var(--ok)}.list.rd .n{color:var(--ok)}
-.list button{width:100%;margin-top:6px}
+.list button{width:auto;margin:0;padding-inline:14px;white-space:nowrap}
 h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
 #oqView{position:fixed;inset:0;background:var(--b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;z-index:10}
 #oqView .n{font-family:Kufyan,sans-serif;font-size:72px;line-height:1}
@@ -97,11 +98,10 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
 
   <form id="trackForm" class="hide">
     <h1>تابع طلبك</h1>
-    <p class="mut c">اكتب رقم الطلب اللي في الفاتورة، ونبلغك أول ما يجهز.</p>
-    <div class="card">
-      <label for="oNum" class="c">رقم الطلب</label>
-      <input id="oNum" class="num" inputmode="numeric" maxlength="5" placeholder="23" required autocomplete="off">
-      <button class="full" type="submit">تابع طلبي ☕</button>
+    <div class="card c">
+      <div style="font-size:44px">📱</div>
+      <p style="font-size:18px;margin:8px 0">امسح الباركود اللي يعرضه لك الكاشير بعد ما تطلب،<br>ونبلغك أول ما يجهز طلبك ☕</p>
+      <input id="oNum" type="hidden">
       <div id="trackMsg"></div>
     </div>
   </form>
@@ -109,9 +109,9 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
   <div id="waitBox" class="hide">
     <div class="ring"><small>طلبك رقم</small><span class="n" id="myNum"></span></div>
     <svg class="cup" viewBox="0 0 64 64" aria-hidden="true"><g class="steam"><path d="M22 18c-3-4 3-6 0-10"/><path d="M32 18c-3-4 3-6 0-10"/><path d="M42 18c-3-4 3-6 0-10"/></g><path d="M12 24h40v16a14 14 0 0 1-14 14H26a14 14 0 0 1-14-14z" fill="#699BB2"/><path d="M52 28h3a6 6 0 0 1 0 12h-4" stroke="#699BB2" stroke-width="4" fill="none"/></svg>
-    <div class="state">طلبك قيد التحضير</div>
+    <div class="state">جاري تجهيز طلبك ☕</div>
     <div class="keep"><b>🔔 اضغط «فعّل التنبيه» وارفع الصوت</b>بعدها تقدر تطلع من الصفحة أو تقفل الشاشة، ويرن جوالك أول ما يجهز طلبك. لا تقفل سفاري نهائياً، ولا تشغّل صوت ثاني.</div>
-    <button class="full" id="armBtn" type="button">🔔 فعّل التنبيه</button>
+    <button class="full" id="armBtn" type="button">🔔 اضغط هنا لتفعيل التنبيه</button>
     <div class="mut c hide" id="armedTxt" style="margin-top:10px">✓ التنبيه مفعّل، والشاشة بتظل شغالة.</div>
     <button class="ghost full sm" id="changeBtn" type="button">رقم ثاني؟</button>
   </div>
@@ -139,11 +139,11 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
 
   <div id="panel" class="hide">
     <form id="addForm" class="card">
-      <label for="sNum" class="c">رقم الطلب</label>
+      <label for="sNum" class="c">رقم الفاتورة</label>
       <input id="sNum" class="num" inputmode="numeric" maxlength="5" placeholder="23" autocomplete="off" required>
       <div class="row" style="margin-top:12px">
-        <button type="button" class="ghost" id="prepBtn">⏳ تحضير + باركود</button>
-        <button type="submit" class="ok">🔔 جاهز</button>
+        <button type="submit" class="ok full">➕ أضف الطلب واعرض الباركود</button>
+        <button type="button" class="hide" id="prepBtn"></button>
       </div>
       <div id="staffMsg"></div>
     </form>
@@ -154,9 +154,7 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
     <div class="mut" id="emptyTxt" style="margin-top:8px">ما فيه طلبات اليوم للحين.</div>
 
     <div class="card c">
-      <h3 style="justify-content:center">باركود الكاونتر</h3>
-      <div class="mut">اطبعه وحطه عند الكاشير. الزبون يمسحه ويكتب رقم طلبه.</div>
-      <div id="qr"></div>
+      <div id="qr" class="hide"></div>
       <div class="row" style="margin-top:12px">
         <button type="button" class="ghost sm" id="logoutBtn">خروج</button>
       </div>
@@ -200,7 +198,7 @@ const COL = "hola_orders";     // اسم المجموعة في قاعدة الب
 /* =================================== */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, setDoc, updateDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const show = (id, on) => $(id).classList.toggle("hide", !on);
@@ -220,13 +218,35 @@ function beepWav(notes) {
   v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, len * 2, true);
   new Int16Array(buf, 44).set(data); return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
-const LOUD = []; for (let r = 0; r < 4; r++) LOUD.push([2093, .14], [0, .04], [2637, .14], [0, .04]); LOUD.push([3136, .45], [0, .25]);
-const audio = new Audio(beepWav(LOUD)); audio.preload = "auto";
+// رنة جرس واضحة وقوية (تتولد بدون ملفات)
+function chimeWav(pause) {
+  const sr = 22050, seq = [[0, 1047], [.13, 1319], [.26, 1568], [.39, 2093], [.75, 1568], [.88, 2093], [1.01, 2637]], dur = 1.9 + (pause || 0);
+  const len = dur * sr | 0, f32 = new Float32Array(len);
+  for (const [t0, f] of seq) { const st = t0 * sr | 0; for (let k = 0; st + k < len; k++) { const t = k / sr, e = Math.exp(-t * 3.2) * Math.min(1, k / 60);
+    if (e < 1e-3) break; f32[st + k] += e * (Math.sin(2 * Math.PI * f * t) + .45 * Math.sin(2 * Math.PI * f * 2 * t) + .2 * Math.sin(2 * Math.PI * f * 3.01 * t)); } }
+  let mx = 0; for (const v of f32) mx = Math.max(mx, Math.abs(v));
+  const data = new Int16Array(len); for (let i = 0; i < len; i++) data[i] = Math.tanh(2.2 * f32[i] / mx) / Math.tanh(2.2) * 32000;
+  const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, j) => v.setUint8(o + j, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, len * 2, true);
+  new Int16Array(buf, 44).set(data); return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+const audio = new Audio(chimeWav()); audio.preload = "auto";
+// تنبيهات إضافية غير الصوت
+function askNotify() { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
+function notify(num) {
+  try { if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const opt = { body: `طلب رقم ${num} – تفضل استلمه من الكاونتر`, tag: "hola-" + num, renotify: true, requireInteraction: true, vibrate: [600, 150, 600, 150, 1000] };
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification("✅ طلبك جاهز – HOLA", opt) : new Notification("✅ طلبك جاهز – HOLA", opt)).catch(() => {});
+    else new Notification("✅ طلبك جاهز – HOLA", opt);
+  } catch (e) {} }
+let tBlink = null;
+function titleBlink(on) { clearInterval(tBlink); tBlink = null; if (on) { let f = 0; tBlink = setInterval(() => { document.title = (f = !f) ? "🔔🔔 طلبك جاهز!" : "✅ HOLA – تفضل استلمه"; }, 900); } }
 // صوت خلفية شبه صامت يخلي سفاري شغال لو طلع الزبون من الصفحة أو قفل الشاشة
-const SILENT = beepWav([[1, 4]]), ALARM = beepWav(LOUD.concat([[0, .5]]));
+const SILENT = beepWav([[1, 4]]), ALARM = chimeWav(.4);
 const bg = new Audio(SILENT); bg.loop = true; bg.preload = "auto";
 let bgOn = false;
-function media(title) { try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "HOLA Specialty Coffee", album: "تابع طلبك" }); } catch (e) {} }
+function media(title) { try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "HOLA Specialty Coffee", album: "تابع طلبك", artwork: [{ src: document.querySelector(".logo-b")?.src || "", sizes: "512x512", type: "image/png" }] }); } catch (e) {} }
 async function bgStart(num) { try { bg.src = SILENT; bg.volume = 1; await bg.play(); bgOn = true; media("طلبك رقم " + num + " قيد التحضير ⏳"); } catch (e) { bgOn = false; } }
 function bgAlarm(num) { if (!bgOn) return; try { bg.src = ALARM; bg.loop = true; bg.play(); media("✅ طلبك رقم " + num + " جاهز – تفضل استلمه"); } catch (e) {} }
 function bgStop() { try { bg.pause(); } catch (e) {} bgOn = false; try { navigator.mediaSession && (navigator.mediaSession.metadata = null); } catch (e) {} }
@@ -267,25 +287,34 @@ function customer(db) {
     let made = false; const ref = doc(db, COL, my.day + "_" + my.num);
     unsub = onSnapshot(ref, s => {
       const d = s.exists() ? s.data() : null;
-      if (!d && !made) { made = true; setDoc(ref, { day: my.day, num: my.num, status: "prep", at: Timestamp.now(), self: true }).catch(() => {}); }
+      if (d && !made && d.status !== "done") { made = true; updateDoc(ref, { watch: true }).catch(() => {}); }
+      if (!d) { stopReady(); $("waitBox").querySelector(".state").textContent = "بانتظار تسجيل طلبك عند الكاشير…"; return; }
       if (d && d.status === "ready") ready();
       else if (d && d.status === "done") { stopReady(); bgStop(); $("waitBox").querySelector(".state").textContent = "تم استلام طلبك، بالعافية ☕"; }
-      else { stopReady(); $("waitBox").querySelector(".state").textContent = "طلبك قيد التحضير"; }
+      else { stopReady(); $("waitBox").querySelector(".state").textContent = "جاري تجهيز طلبك ☕"; }
     });
   }
   function ready() {
     $("readyNum").textContent = my.num; show("readyView", true);
+    notify(my.num); titleBlink(true);
     if (bgOn) bgAlarm(my.num);
-    else if (!loop) { ding(); loop = setInterval(ding, 2200); }
+    else if (!loop) { ding(); loop = setInterval(ding, 2300); }
     document.title = "✅ طلبك جاهز – HOLA";
   }
-  function stopReady() { show("readyView", false); clearInterval(loop); loop = null; document.title = "HOLA – طلبك"; if (bgOn && my) { try { bg.src = SILENT; bg.play(); } catch (e) {} media("طلبك رقم " + my.num + " قيد التحضير ⏳"); } }
+  function stopReady() { show("readyView", false); clearInterval(loop); loop = null; titleBlink(false); document.title = "HOLA – طلبك"; if (bgOn && my) { try { bg.src = SILENT; bg.play(); } catch (e) {} media("طلبك رقم " + my.num + " قيد التحضير ⏳"); } }
 
   $("trackForm").addEventListener("submit", e => {
     e.preventDefault();
     const n = digits($("oNum").value);
     if (!n || n.length > 5) return say("trackMsg", "اكتب رقم الطلب صح.");
-    my = { day: today(), num: String(parseInt(n, 10)) }; arm(); bgStart(my.num); start();
+    const num = String(parseInt(n, 10));
+    arm(); askNotify();
+    getDoc(doc(db, COL, today() + "_" + num)).then(s => {
+      const d = s.exists() ? s.data() : null;
+      if (!d) return say("trackMsg", "ما لقينا هالرقم. تأكد من رقم الفاتورة أو اسأل الكاشير.");
+      if (d.status === "done") return say("trackMsg", "هذا الطلب مستلم من قبل.");
+      my = { day: today(), num }; bgStart(num); start();
+    }).catch(() => say("trackMsg", "تعذر الاتصال، جرّب مرة ثانية."));
   });
   $("armBtn").addEventListener("click", async () => { await arm(); ding(); if (my) await bgStart(my.num); show("armBtn", false); show("armedTxt", true); });
   $("changeBtn").addEventListener("click", () => { unsub && unsub(); bgStop(); my = null; store.del("hola_my"); stopReady(); $("oNum").value = ""; start(); });
@@ -323,11 +352,11 @@ function staff(db) {
     if (!num || num === "NaN") return say("staffMsg", "اكتب رقم الطلب.");
     const id = day + "_" + num, ex = orders.find(o => o.id === id), now = Timestamp.now();
     try {
-      await setDoc(doc(db, COL, id), { day, num, status, at: ex?.at || now, ...(status === "ready" ? { readyAt: now } : {}) }, { merge: true });
-      if (status !== "done") say("staffMsg", status === "ready" ? `طلب ${num} جاهز 🔔 وصل التنبيه للزبون` : `طلب ${num} قيد التحضير`, true);
+      await setDoc(doc(db, COL, id), { day, num, status, at: (status === "prep" && ex?.status === "done") ? now : (ex?.at || now), ...(status === "ready" ? { readyAt: now } : {}) }, { merge: true });
+      if (status !== "done") say("staffMsg", status === "ready" ? `طلب ${num} جاهز 🔔 وصل التنبيه للزبون` : `انضاف طلب ${num} ✓`, true);
     } catch (e) { say("staffMsg", "ما انحفظ، جرّب مرة ثانية."); }
   }
-  $("addForm").addEventListener("submit", e => { e.preventDefault(); setStatus($("sNum").value, "ready"); $("sNum").value = ""; $("sNum").focus(); });
+  $("addForm").addEventListener("submit", e => { e.preventDefault(); const n = $("sNum").value; if (!digits(n)) return say("staffMsg", "اكتب رقم الفاتورة."); setStatus(n, "prep"); showQr(n); $("sNum").value = ""; });
   function showQr(num) {
     num = String(parseInt(digits(String(num)), 10));
     if (!num || num === "NaN") return;
@@ -342,11 +371,13 @@ function staff(db) {
   function item(o, label, cls, next) {
     const li = document.createElement("li");
     const n = document.createElement("div"); n.className = "n"; n.textContent = o.num;
-    if (o.self && o.status === "prep") { const t = document.createElement("small"); t.textContent = "👤 الزبون ينتظر"; t.style.cssText = "display:block;font-family:inherit;font-size:13px;line-height:1.4;color:#699BB2"; n.append(t); }
+    const tx = document.createElement("div"); tx.className = "tx";
+    tx.textContent = o.status === "prep" ? `رقم ${o.num} ينتظر طلبه` : `رقم ${o.num} جاهز – بانتظار الاستلام`;
+    const sm = document.createElement("small"); sm.textContent = o.watch ? "📱 الزبون مفعّل التنبيه" : "لسه ما فعّل التنبيه"; tx.append(sm);
     const b = document.createElement("button"); b.type = "button"; b.className = "sm " + cls; b.textContent = label;
     b.onclick = () => { b.disabled = true; setStatus(o.num, next); };
-    if (next === "ready") { const q = document.createElement("button"); q.type = "button"; q.className = "sm ghost"; q.textContent = "باركود"; q.onclick = () => showQr(o.num); li.append(n, q, b); return li; }
-    li.append(n, b); return li;
+    if (next === "ready") { const q = document.createElement("button"); q.type = "button"; q.className = "sm ghost"; q.textContent = "باركود"; q.onclick = () => showQr(o.num); li.append(n, tx, q, b); return li; }
+    li.append(n, tx, b); return li;
   }
   function render() {
     const prep = orders.filter(o => o.status === "prep"), rd = orders.filter(o => o.status === "ready");
