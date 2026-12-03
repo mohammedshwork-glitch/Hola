@@ -245,14 +245,14 @@ let tBlink = null;
 function titleBlink(on) { clearInterval(tBlink); tBlink = null; if (on) { let f = 0; tBlink = setInterval(() => { document.title = (f = !f) ? "🔔🔔 طلبك جاهز!" : "✅ HOLA – تفضل استلمه"; }, 900); } }
 // صوت خلفية شبه صامت يخلي سفاري شغال لو طلع الزبون من الصفحة أو قفل الشاشة
 const SILENT = beepWav([[1, 4]]), ALARM = chimeWav(.4);
-const bg = new Audio(SILENT); bg.loop = true; bg.preload = "auto";
+const bg = new Audio("keep.mp3"); bg.loop = true; bg.preload = "auto"; bg.setAttribute("playsinline", "");
 let bgOn = false;
 function media(title) { try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "HOLA Specialty Coffee", album: "تابع طلبك", artwork: [{ src: document.querySelector(".logo-b")?.src || "", sizes: "512x512", type: "image/png" }] }); } catch (e) {} }
 async function bgStart(num) { try { bg.src = SILENT; bg.volume = 1; await bg.play(); bgOn = true; media("طلبك رقم " + num + " قيد التحضير ⏳"); } catch (e) { bgOn = false; } }
 function bgAlarm(num) { if (!bgOn) return; try { bg.src = ALARM; bg.loop = true; bg.play(); media("✅ طلبك رقم " + num + " جاهز – تفضل استلمه"); } catch (e) {} }
 function bgStop() { try { bg.pause(); } catch (e) {} bgOn = false; try { navigator.mediaSession && (navigator.mediaSession.metadata = null); } catch (e) {} }
-// ===== محرك الصوت: Web Audio (الطريقة اللي اشتغلت في التجربة) =====
-let ctx = null, chimeBuf = null, ringT = null, ringing = false, muted = false, keep = null;
+// ===== محرك الصوت: ملفات mp3 حقيقية (تشتغل حتى والجوال على الصامت) + Web Audio احتياط =====
+let ctx = null, chimeBuf = null, ringT = null, ringing = false, muted = false, useWA = false;
 function chimeBuffer() {
   const sr = ctx.sampleRate, seq = [[0, 1047], [.13, 1319], [.26, 1568], [.39, 2093], [.75, 1568], [.88, 2093], [1.01, 2637]], len = 1.9 * sr | 0;
   const b = ctx.createBuffer(1, len, sr), f32 = b.getChannelData(0);
@@ -261,22 +261,25 @@ function chimeBuffer() {
   let mx = 0; for (const v of f32) mx = Math.max(mx, Math.abs(v)); for (let i = 0; i < len; i++) f32[i] = Math.tanh(2.2 * f32[i] / mx) / Math.tanh(2.2) * .98;
   return b;
 }
+function waChime() { try { if (!ctx || muted) return; ctx.resume(); if (!chimeBuf) chimeBuf = chimeBuffer(); const s = ctx.createBufferSource(); s.buffer = chimeBuf; s.connect(ctx.destination); s.start(0); } catch (e) {} }
+function vib() { try { navigator.vibrate && navigator.vibrate([600, 150, 600, 150, 1000]); } catch (e) {} }
+function el(src, loop) { if (!bg.src.endsWith(src)) bg.src = src; bg.loop = loop; try { bg.currentTime = 0; } catch (e) {} return bg.play(); }
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-  try {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    ctx.resume();
-    if (!chimeBuf) chimeBuf = chimeBuffer();
-    if (!keep) { keep = ctx.createOscillator(); const g = ctx.createGain(); g.gain.value = 0.0001; keep.frequency.value = 40; keep.connect(g); g.connect(ctx.destination); keep.start(); }
-  } catch (e) {}
+  try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
 }
 function chime() {
-  try { if (!ctx || muted) return; if (ctx.state !== "running") ctx.resume();
-    const src = ctx.createBufferSource(); src.buffer = chimeBuf; src.connect(ctx.destination); src.start(0); } catch (e) {}
-  try { navigator.vibrate && navigator.vibrate([600, 150, 600, 150, 1000]); } catch (e) {}
+  bgOn = true;
+  bg.onended = () => { if (!ringing) el("keep.mp3", true).catch(() => {}); };
+  el("alarm.mp3", false).catch(() => { useWA = true; waChime(); }); vib();
 }
-function ringStart() { ringing = true; if (ringT) return; chime(); ringT = setInterval(chime, 2300); }
-function ringStop() { ringing = false; clearInterval(ringT); ringT = null; }
+function ringStart() {
+  ringing = true; if (muted || ringT) return; vib();
+  if (useWA) { waChime(); ringT = setInterval(() => { waChime(); vib(); }, 2300); return; }
+  bg.onended = null;
+  el("alarm.mp3", true).catch(() => { useWA = true; waChime(); ringT = setInterval(() => { waChime(); vib(); }, 2300); });
+}
+function ringStop() { ringing = false; clearInterval(ringT); ringT = null; if (bgOn) el("keep.mp3", true).catch(() => {}); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx) { try { ctx.resume(); } catch (e) {} } });
 let armed = false, wake = null;
 async function arm() {
@@ -438,6 +441,6 @@ function screen(db) {
   keepAwake();
 }
 </script>
-<div style="text-align:center;font-size:11px;color:#9aa;margin:18px 0 8px">نسخة 10</div>
+<div style="text-align:center;font-size:11px;color:#9aa;margin:18px 0 8px">نسخة 11</div>
 </body>
 </html>
