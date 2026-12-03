@@ -108,7 +108,7 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
     <div class="ring"><small>طلبك رقم</small><span class="n" id="myNum"></span></div>
     <svg class="cup" viewBox="0 0 64 64" aria-hidden="true"><g class="steam"><path d="M22 18c-3-4 3-6 0-10"/><path d="M32 18c-3-4 3-6 0-10"/><path d="M42 18c-3-4 3-6 0-10"/></g><path d="M12 24h40v16a14 14 0 0 1-14 14H26a14 14 0 0 1-14-14z" fill="#699BB2"/><path d="M52 28h3a6 6 0 0 1 0 12h-4" stroke="#699BB2" stroke-width="4" fill="none"/></svg>
     <div class="state">طلبك قيد التحضير</div>
-    <div class="keep"><b>📱 خلّ هالصفحة مفتوحة</b>عشان ننبهك أول ما يجهز طلبك، وارفع صوت جوالك 🔊</div>
+    <div class="keep"><b>🔔 اضغط «فعّل التنبيه» وارفع الصوت</b>بعدها تقدر تطلع من الصفحة أو تقفل الشاشة، ويرن جوالك أول ما يجهز طلبك. لا تقفل سفاري نهائياً، ولا تشغّل صوت ثاني.</div>
     <button class="full" id="armBtn" type="button">🔔 فعّل التنبيه</button>
     <div class="mut c hide" id="armedTxt" style="margin-top:10px">✓ التنبيه مفعّل، والشاشة بتظل شغالة.</div>
     <button class="ghost full sm" id="changeBtn" type="button">رقم ثاني؟</button>
@@ -209,16 +209,24 @@ const today = () => { const d = new Date(new Date().getTime() - 4 * 3600000); /*
 const baseUrl = location.href.split("#")[0].split("?")[0];
 
 // ===== صوت التنبيه (يتولد بدون ملفات) =====
-function beepWav() {
-  const sr = 22050, notes = [[880, .18], [0, .08], [1175, .18], [0, .08], [1568, .35]];
+function beepWav(notes) {
+  const sr = 22050; notes = notes || [[880, .18], [0, .08], [1175, .18], [0, .08], [1568, .35]];
   const len = notes.reduce((s, n) => s + n[1], 0) * sr | 0, data = new Int16Array(len); let i = 0;
-  for (const [f, d] of notes) { const n = d * sr | 0; for (let k = 0; k < n; k++, i++) { const env = Math.min(1, k / 300, (n - k) / 600); data[i] = f ? Math.sin(2 * Math.PI * f * k / sr) * 26000 * env : 0; } }
+  for (const [f, d] of notes) { const n = d * sr | 0; for (let k = 0; k < n; k++, i++) { const env = Math.min(1, k / 300, (n - k) / 600); data[i] = f > 1 ? Math.sin(2 * Math.PI * f * k / sr) * 26000 * env : (f === 1 ? ((k % 2) ? 2 : -2) : 0); } }
   const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, j) => v.setUint8(o + j, c.charCodeAt(0)));
   w(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, len * 2, true);
   new Int16Array(buf, 44).set(data); return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
 const audio = new Audio(beepWav()); audio.preload = "auto";
+// صوت خلفية شبه صامت يخلي سفاري شغال لو طلع الزبون من الصفحة أو قفل الشاشة
+const SILENT = beepWav([[1, 4]]), ALARM = beepWav([[880, .18], [0, .08], [1175, .18], [0, .08], [1568, .35], [0, 1.2]]);
+const bg = new Audio(SILENT); bg.loop = true; bg.preload = "auto";
+let bgOn = false;
+function media(title) { try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "HOLA Specialty Coffee", album: "تابع طلبك" }); } catch (e) {} }
+async function bgStart(num) { try { bg.src = SILENT; bg.volume = 1; await bg.play(); bgOn = true; media("طلبك رقم " + num + " قيد التحضير ⏳"); } catch (e) { bgOn = false; } }
+function bgAlarm(num) { if (!bgOn) return; try { bg.src = ALARM; bg.loop = true; bg.play(); media("✅ طلبك رقم " + num + " جاهز – تفضل استلمه"); } catch (e) {} }
+function bgStop() { try { bg.pause(); } catch (e) {} bgOn = false; try { navigator.mediaSession && (navigator.mediaSession.metadata = null); } catch (e) {} }
 let armed = false, wake = null;
 async function arm() {
   try { audio.volume = 0.01; await audio.play(); audio.pause(); audio.currentTime = 0; audio.volume = 1; armed = true; } catch (e) {}
@@ -256,27 +264,28 @@ function customer(db) {
     unsub = onSnapshot(doc(db, COL, my.day + "_" + my.num), s => {
       const d = s.exists() ? s.data() : null;
       if (d && d.status === "ready") ready();
-      else if (d && d.status === "done") { stopReady(); $("waitBox").querySelector(".state").textContent = "تم استلام طلبك، بالعافية ☕"; }
+      else if (d && d.status === "done") { stopReady(); bgStop(); $("waitBox").querySelector(".state").textContent = "تم استلام طلبك، بالعافية ☕"; }
       else { stopReady(); $("waitBox").querySelector(".state").textContent = "طلبك قيد التحضير"; }
     });
   }
   function ready() {
     $("readyNum").textContent = my.num; show("readyView", true);
-    if (!loop) { ding(); loop = setInterval(ding, 4000); }
+    if (bgOn) bgAlarm(my.num);
+    else if (!loop) { ding(); loop = setInterval(ding, 4000); }
     document.title = "✅ طلبك جاهز – HOLA";
   }
-  function stopReady() { show("readyView", false); clearInterval(loop); loop = null; document.title = "HOLA – طلبك"; }
+  function stopReady() { show("readyView", false); clearInterval(loop); loop = null; document.title = "HOLA – طلبك"; if (bgOn && my) { try { bg.src = SILENT; bg.play(); } catch (e) {} media("طلبك رقم " + my.num + " قيد التحضير ⏳"); } }
 
   $("trackForm").addEventListener("submit", e => {
     e.preventDefault();
     const n = digits($("oNum").value);
     if (!n || n.length > 5) return say("trackMsg", "اكتب رقم الطلب صح.");
-    my = { day: today(), num: String(parseInt(n, 10)) }; arm(); start();
+    my = { day: today(), num: String(parseInt(n, 10)) }; arm(); bgStart(my.num); start();
   });
-  $("armBtn").addEventListener("click", async () => { await arm(); ding(); show("armBtn", false); show("armedTxt", true); });
-  $("changeBtn").addEventListener("click", () => { unsub && unsub(); my = null; store.del("hola_my"); stopReady(); $("oNum").value = ""; start(); });
+  $("armBtn").addEventListener("click", async () => { await arm(); ding(); if (my) await bgStart(my.num); show("armBtn", false); show("armedTxt", true); });
+  $("changeBtn").addEventListener("click", () => { unsub && unsub(); bgStop(); my = null; store.del("hola_my"); stopReady(); $("oNum").value = ""; start(); });
   $("gotBtn").addEventListener("click", () => {
-    clearInterval(loop); loop = null; show("readyView", false); unsub && unsub(); store.del("hola_my"); my = null;
+    clearInterval(loop); loop = null; show("readyView", false); unsub && unsub(); bgStop(); store.del("hola_my"); my = null;
     $("oNum").value = ""; start();
   });
   start();
