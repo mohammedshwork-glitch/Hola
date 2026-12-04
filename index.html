@@ -69,11 +69,19 @@ button:disabled{opacity:.45}
 .list button{width:auto;margin:0;padding-inline:14px;white-space:nowrap}
 h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
 #vDisplay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:110px 24px 24px;text-align:center;background:var(--bg)}
-.dlogo{width:min(260px,40vw);position:absolute;top:22px;left:50%;transform:translateX(-50%)}.dlogo.logo-w{display:none}
+.dlogo{width:min(200px,30vw);position:absolute;top:18px;left:50%;transform:translateX(-50%)}.dlogo.logo-w{display:none}
 .dbox{display:flex;flex-direction:column;align-items:center;gap:10px}
 .dbig{font-size:clamp(30px,6vw,56px);font-weight:700;color:var(--ink)}.dsub{font-size:clamp(18px,3vw,28px);color:var(--mut)}
-.dnum{font-family:Kufyan,sans-serif;font-size:clamp(64px,10vw,110px);line-height:1;color:var(--b)}
+.dnum{font-family:Kufyan,sans-serif;font-size:clamp(56px,8vw,96px);line-height:1;color:var(--b)}
 .dqr{background:#fff;padding:18px;border-radius:22px;box-shadow:0 6px 30px rgba(0,0,0,.08)}
+.dhead{font-size:clamp(26px,4vw,42px);font-weight:700;color:var(--ink);background:var(--soft);border-radius:99px;padding:6px 26px 10px}
+.drow{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,56px);flex-wrap:wrap}
+.dcol{display:flex;flex-direction:column;align-items:center;gap:2px}
+.darrow{font-size:56px;color:var(--b);font-weight:700}
+.pager{width:clamp(150px,20vw,230px);height:auto;overflow:visible}
+.pager .leds{animation:blink 1.2s ease-in-out infinite}.pager .vib{animation:vib 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}@keyframes vib{0%,100%{opacity:0}40%,60%{opacity:1}}
+@media (orientation:portrait){.darrow{transform:rotate(-90deg)}.drow{flex-direction:column;gap:6px}}
 .dstart{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:auto}
 #oqView{position:fixed;inset:0;background:var(--b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;z-index:10}
 #oqView .n{font-family:Kufyan,sans-serif;font-size:72px;line-height:1}
@@ -193,11 +201,38 @@ h3{font-size:20px;margin:22px 0 10px;display:flex;justify-content:space-between}
     <div class="dsub">بعد ما تطلب، يطلع لك هنا باركود تتابع فيه طلبك</div>
   </div>
   <div id="dOrder" class="dbox hide">
-    <div class="dsub">طلب رقم</div>
-    <div class="dnum" id="dNum"></div>
-    <div id="dQr" class="dqr"></div>
-    <div class="dbig" style="font-size:clamp(24px,4.4vw,40px)">📱 امسح الباركود بكاميرا جوالك</div>
-    <div class="dsub">ونبلغك أول ما يجهز طلبك</div>
+    <div class="dhead">📳 جهاز النداء صار في جوالك</div>
+    <div class="drow">
+      <div class="dcol">
+        <svg class="pager" viewBox="0 0 240 240" role="img" aria-label="جهاز النداء">
+      <defs>
+        <radialGradient id="pgR" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#b3262f"/><stop offset=".7" stop-color="#7d0f18"/><stop offset="1" stop-color="#4f070d"/></radialGradient>
+        <radialGradient id="pgI" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#8a2a2f"/><stop offset="1" stop-color="#5a1218"/></radialGradient>
+        <filter id="pgB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+        <path id="pgArc" d="M62 120 A58 58 0 0 1 178 120"/>
+      </defs>
+      <g class="vib" fill="none" stroke="#e0404a" stroke-width="6" stroke-linecap="round" opacity=".8"><path d="M10 92a120 120 0 0 0 0 56"/><path d="M-2 80a140 140 0 0 0 0 80"/><path d="M230 92a120 120 0 0 1 0 56"/><path d="M242 80a140 140 0 0 1 0 80"/></g>
+      <circle cx="120" cy="120" r="108" fill="url(#pgR)"/>
+      <circle cx="120" cy="120" r="108" fill="none" stroke="#ff8a8a" stroke-opacity=".35" stroke-width="3"/>
+      <g class="leds" fill="#ff2a2a" filter="url(#pgB)"><circle cx="216.0" cy="120.0" r="7"/><circle cx="203.1" cy="168.0" r="7"/><circle cx="168.0" cy="203.1" r="7"/><circle cx="120.0" cy="216.0" r="7"/><circle cx="72.0" cy="203.1" r="7"/><circle cx="36.9" cy="168.0" r="7"/><circle cx="24.0" cy="120.0" r="7"/><circle cx="36.9" cy="72.0" r="7"/><circle cx="72.0" cy="36.9" r="7"/><circle cx="120.0" cy="24.0" r="7"/><circle cx="168.0" cy="36.9" r="7"/><circle cx="203.1" cy="72.0" r="7"/></g>
+      <g fill="#ffd0d0"><circle cx="216.0" cy="120.0" r="3.5"/><circle cx="203.1" cy="168.0" r="3.5"/><circle cx="168.0" cy="203.1" r="3.5"/><circle cx="120.0" cy="216.0" r="3.5"/><circle cx="72.0" cy="203.1" r="3.5"/><circle cx="36.9" cy="168.0" r="3.5"/><circle cx="24.0" cy="120.0" r="3.5"/><circle cx="36.9" cy="72.0" r="3.5"/><circle cx="72.0" cy="36.9" r="3.5"/><circle cx="120.0" cy="24.0" r="3.5"/><circle cx="168.0" cy="36.9" r="3.5"/><circle cx="203.1" cy="72.0" r="3.5"/></g>
+      <circle cx="120" cy="120" r="70" fill="url(#pgI)" stroke="#3a070b" stroke-width="2"/>
+      <text font-size="11.5" fill="#f4dede" font-family="sans-serif"><textPath href="#pgArc" startOffset="50%" text-anchor="middle">إذا رنّيت… تعال استلم طلبك</textPath></text>
+      <text x="120" y="132" text-anchor="middle" font-size="34" font-weight="800" letter-spacing="1" fill="#ffffff" font-family="sans-serif">HOLA</text>
+      <text x="120" y="151" text-anchor="middle" font-size="8.5" fill="#f4dede" font-family="sans-serif" letter-spacing="1.5">SPECIALTY COFFEE</text>
+      <text x="120" y="172" text-anchor="middle" font-size="9" fill="#f4dede" font-family="sans-serif">★ ★ ★ ★ ★</text>
+      
+      <circle cx="120" cy="58" r="3" fill="#2a0306"/>
+    </svg>
+        <div class="dsub">طلب رقم</div>
+        <div class="dnum" id="dNum"></div>
+      </div>
+      <div class="darrow" aria-hidden="true">←</div>
+      <div class="dcol">
+        <div id="dQr" class="dqr"></div>
+      </div>
+    </div>
+    <div class="dbig" style="font-size:clamp(22px,3.6vw,36px)">امسح الباركود بكاميرا جوالك، ويرن جوالك أول ما يجهز طلبك</div>
     <div class="dsub" id="dMore" style="opacity:.7"></div>
   </div>
   <button type="button" id="dStart" class="dstart">اضغط لتشغيل شاشة الزبون</button>
@@ -478,7 +513,7 @@ function display(db) {
     show("dIdle", !cur); show("dOrder", !!cur);
     if (!cur) return;
     $("dNum").textContent = cur.num; $("dQr").replaceChildren();
-    const size = Math.min(340, Math.round(Math.min(innerWidth, innerHeight) * .34));
+    const size = Math.min(380, Math.round(Math.min(innerWidth, innerHeight) * (innerWidth > innerHeight ? .44 : .36)));
     try { new QRCode($("dQr"), { text: baseUrl + "?o=" + cur.num, width: size, height: size, colorDark: "#1d3542", colorLight: "#ffffff" }); } catch (e) { $("dQr").textContent = baseUrl + "?o=" + cur.num; }
   }
   // إذا ما أحد مسح الباركود خلال دقيقتين، ينتقل للطلب اللي بعده
@@ -510,6 +545,6 @@ function screen(db) {
   keepAwake();
 }
 </script>
-<div style="text-align:center;font-size:11px;color:#9aa;margin:18px 0 8px">نسخة 13</div>
+<div style="text-align:center;font-size:11px;color:#9aa;margin:18px 0 8px">نسخة 15</div>
 </body>
 </html>
